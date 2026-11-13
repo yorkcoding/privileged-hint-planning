@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "[STATEMENT]\n",
+        "output": "[PLAN]\n"
+    },
+    "pos_examples": [
+        [
+            "(:objects  a b c d )\n(:init\n(handempty)\n(ontable a)\n(on b c)\n(ontable c)\n(ontable d)\n(clear a)\n(clear b)\n(clear d)\n)\n(:goal\n(and\n(on c b))\n)\n)",
+            "(unstack b c)\n(put-down b)\n(pick-up c)\n(stack c b)\n[PLAN END]"
+        ]
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "",
+        "output": ""
+    },
+    "pos_examples": [
+        [
+            "My goal is that in the end the orange block is on top of the blue block\nI: My current initial situation is as follows: \nThere are 4 objects: red block, blue block, orange block, yellow block\nCurrently, the blue block is clear, the blue block is on top of the orange block, the hand is empty, the orange block is on the table, the red block is clear, the red block is on the table, the yellow block is clear, the yellow block is on the table\nYou: unstack the blue block from on top of the orange block\nI: I unstack the blue block from on top of the orange block.\nYou: Now, put down the blue block\nI: I put down the blue block.\nYou: As the next step, pick up the orange block\nI: I pick up the orange block.\nYou: As the next step, stack the orange block on top of the blue block\nI: I stack the orange block on top of the blue block.\nYou: You're finished\nI: Great!",
+            ""
+        ]
+    ]
+}

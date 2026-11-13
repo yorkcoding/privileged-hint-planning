@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "[STATEMENT]",
+        "output": "[PLAN]"
+    },
+    "pos_examples": [
+        [
+            "My goal is that in the end object_1 is on object_3\nMy current initial situation is as follows: \nThere are 4 objects: object_0, object_1, object_2, object_3\nCurrently, object_0 is clear, object_0 is on the table, object_1 is on the table, object_2 is clear, object_2 is on the table, object_3 is clear, object_3 is on object_1, the hand is empty\nLet's think step by step",
+            "Think: To achieve the goal of having object_1 on object_3, I first need to clear object_1 by removing object_3 from on top of it. Since object_3 is clear and the hand is empty, I can unstack object_3 from object_1.\nInstruction: unstack object object_3 from object object_1\nThink: Now that I am holding object_3, I need to put it down on the table to free up my hand so I can pick up object_1.\nInstruction: put down object object_3 on the table\nThink: With object_3 on the table and the hand empty, I can now pick up object_1 from the table.\nInstruction: pick up object object_1 from the table\nThink: Now that I am holding object_1 and object_3 is clear, I can stack object_1 on object_3 to achieve the goal.\nInstruction: stack object object_1 on object object_3\nThink: object_1 is on object_3\nInstruction: You are finished.\n[PLAN END]"
+        ]
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "",
+        "output": ""
+    },
+    "pos_examples": [
+        [
+            "I: (:objects  a b c d )\n(:init\n(handempty)\n(ontable a)\n(on b c)\n(ontable c)\n(ontable d)\n(clear a)\n(clear b)\n(clear d)\n)\n(:goal\n(and\n(on c b))\n)\n)\n\nYou: (unstack b c)\nI: The action \"(unstack b c)\" was successfully executed.\nYou: (put-down b)\nI: The action \"(put-down b)\" was successfully executed.\nYou: (pick-up c)\nI: The action \"(pick-up c)\" was successfully executed.\nYou: (stack c b)\nI: The action \"(stack c b)\" was successfully executed.",
+            ""
+        ]
+    ]
+}

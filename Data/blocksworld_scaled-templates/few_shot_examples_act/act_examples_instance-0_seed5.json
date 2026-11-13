@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "",
+        "output": ""
+    },
+    "pos_examples": [
+        [
+            "My goal is that in the end object_2 and object_3 are in the relation \"on\"\nI: My current initial situation is as follows: \nThere are 4 objects: object_0, object_1, object_2, object_3\nCurrently, \"handempty\", object_0 is \"clear\", object_0 is \"ontable\", object_1 is \"clear\", object_1 is \"ontable\", object_2 is \"ontable\", object_3 and object_2 are in the relation \"on\", object_3 is \"clear\"\nYou: apply the action \"unstack\" to object object_3 and object object_2\nI: I apply the action \"unstack\" to object object_3 and object object_2.\nYou: apply the action \"put-down\" to object object_3\nI: I apply the action \"put-down\" to object object_3.\nYou: Next, apply the action \"pick-up\" to object object_2\nI: I apply the action \"pick-up\" to object object_2.\nYou: As the next step, apply the action \"stack\" to object object_2 and object object_3\nI: I apply the action \"stack\" to object object_2 and object object_3.\nYou: You're finished\nI: Great!",
+            ""
+        ]
+    ]
+}

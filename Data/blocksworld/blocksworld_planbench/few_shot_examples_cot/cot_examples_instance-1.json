@@ -1,0 +1,12 @@
+{
+    "prefixes": {
+        "input": "[STATEMENT]",
+        "output": "[PLAN]"
+    },
+    "pos_examples": [
+        [
+            "My goal is that in the end the yellow block is on the table, the blue block is on top of the yellow block, the red block is on the table.\nMy current initial situation is as follows: \nThere are 3 objects: the yellow block, the blue block, the red block\nCurrently, the yellow block is on the table, the blue block is on top of the yellow block, the red block is on top of the blue block, the red block is clear, the hand is empty\nLet's think step by step",
+            "Think: currently, the yellow block is on the table, the blue block is on top of the yellow block, the red block is on top of the blue block, the red block is clear, the hand is empty. The the red block needs to be moved on the table.\nInstruction: unstack the red block from on top of the blue block\nThink: Now, the red block is being held and the yellow block is on the table, the blue block is on top of the yellow block, the blue block is clear.\nInstruction: put down the red block\nThink: the yellow block is on the table, the red block is on the table and the blue block is on top of the yellow block.\nInstruction: You are finished.\n[PLAN END]"
+        ]
+    ]
+}
