@@ -2,6 +2,7 @@ import os
 import subprocess
 import glob
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 VAL = os.path.join(REPO, "VAL", "build", "bin", "Validate")
@@ -56,6 +57,25 @@ def validate_dataset(dataset_dir):
         
     return results
     
+def validate_plan_text(dataset_dir, problem_name, plan_text):
+    """Validate a plan given as a string, parsed from model output.
+    
+
+    Args:
+        dataset_dir (_type_): The dataset being used.
+        problem_name (_type_): The problem being used.
+        plan_text (_type_): the parsed model output.
+    """
+    domain = os.path.join(dataset_dir, "domain.pddl")
+    problem = os.path.join(dataset_dir, "adapthed_instances", problem_name)
+    
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+        f.write(plan_text)
+        tmp = f.name
+    try:
+        return validate(domain, problem, tmp)
+    finally:
+        os.remove(tmp) 
     
 def main():
     datasets = sys.argv[1:] or ["blocksworld"]
