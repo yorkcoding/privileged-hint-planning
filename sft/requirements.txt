@@ -1,0 +1,7 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+transformers==4.49.0
+datasets==3.3.2
+peft==0.14.0
+trl==0.15.2
+accelerate==1.4.0
