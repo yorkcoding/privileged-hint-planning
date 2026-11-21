@@ -3,3 +3,6 @@ outputs/
 __pycache__/
 *.safetensors
 .pytest_cache/
+__pycache__/
+.DS_Store
+VAL/
