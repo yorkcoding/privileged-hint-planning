@@ -1,0 +1,5 @@
+{
+  "model_name": "Qwen/Qwen2.5-1.5B-Instruct",
+  "max_new_tokens": 512,
+  "allow_reasoning": true
+}
