@@ -1,3 +1,7 @@
+.venv/
+outputs/
 __pycache__/
+*.safetensors
+.pytest_cache/
 .DS_Store
 VAL/

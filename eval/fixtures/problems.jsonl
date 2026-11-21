@@ -1,0 +1,3 @@
+{"problem_id": "p1", "split": "train", "description": "Fake Blocks World problem p1.", "gold_plan": ["(unstack a b)", "(put-down a)", "(pick-up b)", "(stack b c)", "(pick-up a)", "(stack a b)"], "pddl_file": "fake/p1.pddl", "num_blocks": 3, "plan_length": 6}
+{"problem_id": "p2", "split": "train", "description": "Fake Blocks World problem p2.", "gold_plan": ["(unstack c a)", "(put-down c)", "(pick-up a)", "(stack a b)", "(pick-up c)", "(stack c a)"], "pddl_file": "fake/p2.pddl", "num_blocks": 3, "plan_length": 6}
+{"problem_id": "p3", "split": "train", "description": "Fake Blocks World problem p3.", "gold_plan": ["(pick-up d)", "(stack d a)", "(pick-up b)", "(stack b d)", "(pick-up c)", "(stack c b)"], "pddl_file": "fake/p3.pddl", "num_blocks": 4, "plan_length": 6}
