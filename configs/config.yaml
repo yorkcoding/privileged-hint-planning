@@ -1,0 +1,3 @@
+model_name: Qwen/Qwen2.5-1.5B-Instruct
+conditions: [none, first_action, first_30, full]
+seed: 42
