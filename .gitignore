@@ -5,3 +5,18 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 VAL/
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Model weights and training outputs
+outputs/
+checkpoints/
+adapters/
+*.safetensors
+
+# Hugging Face cache
+.cache/
