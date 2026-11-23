@@ -1,4 +1,4 @@
-"""End-to-end checks for eval/build_dataset.py and eval/evaluate.py on eval/fixtures."""
+"""End-to-end checks for the eval/ scripts on eval/fixtures."""
 
 import json
 import subprocess
@@ -13,6 +13,7 @@ GENERATIONS = FIXTURES / "generations.jsonl"
 PROBLEMS = FIXTURES / "problems.jsonl"
 BUILD = REPO_ROOT / "eval" / "build_dataset.py"
 EVALUATE = REPO_ROOT / "eval" / "evaluate.py"
+CHECK = REPO_ROOT / "eval" / "check_generations.py"
 CONDITIONS = ["none", "first_action", "first_30", "full"]
 
 EXPECTED_METRICS = {
@@ -37,11 +38,15 @@ def write_jsonl(path, rows):
             f.write(json.dumps(row) + "\n")
 
 
-def run_script(script, *args):
-    result = subprocess.run(
+def run_raw(script, *args):
+    return subprocess.run(
         [sys.executable, str(script), *map(str, args)],
         capture_output=True, text=True, cwd=REPO_ROOT,
     )
+
+
+def run_script(script, *args):
+    result = run_raw(script, *args)
     assert result.returncode == 0, f"{script.name} failed:\n{result.stdout}\n{result.stderr}"
     return result.stdout
 
@@ -79,17 +84,21 @@ def train_files(tmp_path_factory):
     return run_build(GENERATIONS, PROBLEMS, tmp_path_factory.mktemp("train"))
 
 
+def copy_fixtures(tmp_path, splits=None, extra_problems=()):
+    """Temp copy of the fixtures; `splits` maps problem_id -> new split."""
+    problems = read_jsonl(PROBLEMS)
+    for p in problems:
+        p["split"] = (splits or {}).get(p["problem_id"], p["split"])
+    gens, probs = tmp_path / "generations.jsonl", tmp_path / "problems.jsonl"
+    write_jsonl(gens, read_jsonl(GENERATIONS))
+    write_jsonl(probs, problems + list(extra_problems))
+    return gens, probs
+
+
 @pytest.fixture
 def p3_test_fixtures(tmp_path):
     """Temp copy of the fixtures with p3 marked as split 'test'."""
-    problems = read_jsonl(PROBLEMS)
-    for p in problems:
-        if p["problem_id"] == "p3":
-            p["split"] = "test"
-    gens, probs = tmp_path / "generations.jsonl", tmp_path / "problems.jsonl"
-    write_jsonl(gens, read_jsonl(GENERATIONS))
-    write_jsonl(probs, problems)
-    return gens, probs
+    return copy_fixtures(tmp_path, {"p3": "test"})
 
 
 # ---------- evaluate ----------
@@ -138,10 +147,14 @@ def test_train_none_uses_first_valid_sample(train_files):
     assert train_files["none"][0]["completion"] == sample0
 
 
-def test_no_training_prompt_has_hint(train_files):
+def test_training_prompts_are_none_prompts_without_hint(train_files):
+    # Real prompts write "Hint." and the fixtures write "Hint:", so match on the
+    # exact "none" prompt and on "hint" in any capitalization, not on one spelling.
+    none_prompts = set(prompt_to_problem())
     for condition, rows in train_files.items():
         for r in rows:
-            assert "Hint:" not in r["prompt"], condition
+            assert r["prompt"] in none_prompts, (condition, r["prompt"])
+            assert "hint" not in r["prompt"].lower(), (condition, r["prompt"])
 
 
 # ---------- split filtering (p3 marked test) ----------
@@ -180,8 +193,163 @@ def test_evaluate_split_train_excludes_test_problem(p3_test_fixtures, tmp_path):
         assert unfiltered[condition]["n_samples"] == len(all_rows), condition
 
 
-def test_evaluate_split_with_no_matching_rows(tmp_path):
-    # Every fixture problem is train, so --split test leaves nothing to score.
-    stdout, results = run_evaluate(GENERATIONS, PROBLEMS, tmp_path / "results.json", "--split", "test")
+def test_evaluate_accepts_any_split_name(tmp_path):
+    gens, probs = copy_fixtures(tmp_path, {"p3": "test_hard"})
+    rows = read_jsonl(gens)
+
+    stdout, results = run_evaluate(gens, probs, tmp_path / "results.json", "--split", "test_hard")
+    assert "Split filter: test_hard" in stdout
+    for condition in CONDITIONS:
+        p3_rows = [r for r in rows if r["condition"] == condition and r["problem_id"] == "p3"]
+        assert results[condition]["n_samples"] == len(p3_rows), condition
+
+
+def test_evaluate_unknown_split_errors_with_existing_splits(tmp_path):
+    gens, probs = copy_fixtures(tmp_path, {"p3": "test"})
+    result = run_raw(EVALUATE, "--generations", gens, "--problems", probs,
+                     "--json-out", tmp_path / "results.json", "--split", "test_hard")
+    assert result.returncode != 0
+    assert "test_hard" in result.stderr
+    assert "Splits that exist: test, train" in result.stderr
+    assert not (tmp_path / "results.json").exists()
+
+
+def test_evaluate_split_with_no_generation_rows(tmp_path):
+    # The split exists in the problems file, but no generation row belongs to it.
+    p4 = {**read_jsonl(PROBLEMS)[0], "problem_id": "p4", "split": "test"}
+    gens, probs = copy_fixtures(tmp_path, extra_problems=[p4])
+    stdout, results = run_evaluate(gens, probs, tmp_path / "results.json", "--split", "test")
     assert results == {}
     assert "No generation rows to score." in stdout
+
+
+# ---------- check_generations ----------
+
+def write_mutated(tmp_path, line_no, mutate):
+    """Copy of the generations fixture with mutate(row) applied to the given 1-based line."""
+    rows = read_jsonl(GENERATIONS)
+    mutate(rows[line_no - 1])
+    path = tmp_path / "generations.jsonl"
+    write_jsonl(path, rows)
+    return path
+
+
+def set_field(field, value):
+    return lambda row: row.__setitem__(field, value)
+
+
+def test_check_accepts_fixture():
+    for extra in [(), ("--problems", PROBLEMS), ("--problems", PROBLEMS, "--require-valid")]:
+        result = run_raw(CHECK, GENERATIONS, *extra)
+        assert result.returncode == 0, (extra, result.stdout, result.stderr)
+        assert "Rows checked: 13  Errors: 0" in result.stdout
+        assert result.stdout.rstrip().endswith("OK")
+
+
+def test_check_counts_empty_plans(tmp_path):
+    path = write_mutated(tmp_path, 3, set_field("parsed_plan", []))  # p2 none, valid false
+    result = run_raw(CHECK, path, "--problems", PROBLEMS)
+    assert result.returncode == 0, result.stdout
+    assert "Rows with empty parsed_plan: 1" in result.stdout
+
+
+@pytest.mark.parametrize("field", [
+    "model", "problem_id", "condition", "sample", "hint_len",
+    "prompt", "raw_output", "parsed_plan", "valid",
+])
+def test_check_rejects_missing_field(tmp_path, field):
+    path = write_mutated(tmp_path, 2, lambda row: row.pop(field))
+    result = run_raw(CHECK, path)
+    assert result.returncode == 1
+    assert f"line 2: missing field '{field}'" in result.stdout
+    assert "OK" not in result.stdout
+
+
+@pytest.mark.parametrize("field,value", [
+    ("model", ""),
+    ("model", 0),
+    ("problem_id", 1),
+    ("condition", "hint_only"),
+    ("sample", "0"),
+    ("sample", -1),
+    ("sample", 0.0),
+    ("hint_len", True),
+    ("prompt", None),
+    ("raw_output", ["(pick-up a)"]),
+    ("parsed_plan", "(pick-up a)"),
+    ("parsed_plan", ["(pick-up a)", 3]),
+    ("valid", "true"),
+    ("valid", 1),
+])
+def test_check_rejects_wrong_type(tmp_path, field, value):
+    path = write_mutated(tmp_path, 5, set_field(field, value))
+    result = run_raw(CHECK, path)
+    assert result.returncode == 1, result.stdout
+    assert f"line 5: '{field}'" in result.stdout or f"line 5: unknown {field}" in result.stdout
+
+
+def test_check_null_valid_needs_require_valid(tmp_path):
+    path = write_mutated(tmp_path, 5, set_field("valid", None))
+    assert run_raw(CHECK, path).returncode == 0
+    result = run_raw(CHECK, path, "--require-valid")
+    assert result.returncode == 1
+    assert "line 5: 'valid' must be true or false" in result.stdout
+
+
+def test_check_rejects_nonzero_hint_len_on_none(tmp_path):
+    path = write_mutated(tmp_path, 1, set_field("hint_len", 2))
+    result = run_raw(CHECK, path)
+    assert result.returncode == 1
+    assert "line 1: hint_len must be 0 for condition 'none', got 2" in result.stdout
+
+
+def test_check_rejects_missing_hint_prefix(tmp_path):
+    # Line 8 is p1 / first_30 (hint_len 2, valid); drop the second hint action.
+    def drop_second_action(row):
+        assert row["condition"] == "first_30" and row["hint_len"] == 2 and row["valid"] is True
+        del row["parsed_plan"][1]
+
+    path = write_mutated(tmp_path, 8, drop_second_action)
+    assert run_raw(CHECK, path).returncode == 0  # only checked against gold plans
+    result = run_raw(CHECK, path, "--problems", PROBLEMS)
+    assert result.returncode == 1
+    assert "line 8: plan does not start with the 2-action hint" in result.stdout
+
+
+@pytest.mark.parametrize("valid", [None, False])
+def test_check_rejects_missing_hint_prefix_on_unvalidated_plan(tmp_path, valid):
+    # Line 5 is p1 / first_action (hint_len 1). The prefix check doesn't depend on "valid".
+    def replace_hint_action(row):
+        assert row["condition"] == "first_action" and row["hint_len"] == 1
+        row["valid"] = valid
+        row["parsed_plan"][0] = "(pick-up b)"
+
+    path = write_mutated(tmp_path, 5, replace_hint_action)
+    result = run_raw(CHECK, path, "--problems", PROBLEMS)
+    assert result.returncode == 1, result.stdout
+    assert "line 5: plan does not start with the 1-action hint" in result.stdout
+    assert "Errors: 1" in result.stdout
+
+
+def test_check_rejects_unknown_problem_id(tmp_path):
+    path = write_mutated(tmp_path, 4, set_field("problem_id", "p99"))
+    result = run_raw(CHECK, path, "--problems", PROBLEMS)
+    assert result.returncode == 1
+    assert 'line 4: problem_id "p99" is not in the problems file' in result.stdout
+
+
+def test_check_reports_every_error(tmp_path):
+    rows = read_jsonl(GENERATIONS)
+    del rows[0]["model"]
+    rows[2]["sample"] = "x"
+    path = tmp_path / "generations.jsonl"
+    write_jsonl(path, rows)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("{not json\n")
+
+    result = run_raw(CHECK, path)
+    assert result.returncode == 1
+    assert "line 1: missing field 'model'" in result.stdout
+    assert "line 3: 'sample'" in result.stdout
+    assert "line 14: invalid JSON" in result.stdout
+    assert "Rows checked: 14  Errors: 3" in result.stdout
