@@ -1,9 +1,11 @@
 """Score generations per (model, condition).
 
 Usage:
-    python eval/evaluate.py --generations PATH --problems PATH [--split {train,test}] [--json-out PATH]
+    python eval/evaluate.py --generations PATH --problems PATH [--split NAME] [--json-out PATH]
 
 With --split, only rows whose problem has that split in the problems file are scored.
+Any split name is accepted (e.g. train, test, test_hard); if no problem has that
+split, the script exits with an error listing the splits that exist.
 
 Metrics per group:
   n_samples, n_valid, yield              valid samples / samples
@@ -16,6 +18,7 @@ Metrics with an empty denominator are reported as n/a (null in JSON).
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from build_dataset import load_conditions, load_jsonl
@@ -37,6 +40,10 @@ def filter_split(rows, problems, split):
     ids = {p["problem_id"] for p in problems if p.get("split") == split}
     kept = [r for r in rows if r["problem_id"] in ids]
     return kept, len(rows) - len(kept)
+
+
+def available_splits(problems):
+    return sorted({p["split"] for p in problems if p.get("split") is not None})
 
 
 def group_rows(rows):
@@ -133,8 +140,8 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--generations", required=True, type=Path)
     p.add_argument("--problems", required=True, type=Path)
-    p.add_argument("--split", choices=["train", "test"],
-                   help="only score problems with this split (default: all)")
+    p.add_argument("--split", metavar="NAME",
+                   help="only score problems with this split, e.g. train, test, test_hard (default: all)")
     p.add_argument("--json-out", type=Path)
     return p.parse_args()
 
@@ -143,6 +150,13 @@ def main():
     args = parse_args()
     conditions = load_conditions()
     problems = load_jsonl(args.problems)
+    if args.split:
+        splits = available_splits(problems)
+        if args.split not in splits:
+            sys.exit(
+                f"error: no problems in {args.problems} have split '{args.split}'. "
+                f"Splits that exist: {', '.join(splits) if splits else '(none)'}"
+            )
     gold = gold_plans(problems)
     rows, skipped = drop_unknown_problems(load_jsonl(args.generations), gold)
 
