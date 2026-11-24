@@ -2,6 +2,7 @@
 import math
 
 CONDITIONS = ["none", "first_action", "first_30", "full"]
+PARTIAL = ("first_action", "first_30")  # hint is a plan prefix; model writes the rest
 
 
 def as_action_list(gold_plan):
@@ -11,18 +12,29 @@ def as_action_list(gold_plan):
     return list(gold_plan)
 
 
-def make_hint(gold_plan, condition):
+def hint_actions(gold_plan, condition):
+    """The gold actions revealed to the model under this condition ([] for "none")."""
+    if condition == "none":
+        return []
     steps = as_action_list(gold_plan)
+    if condition == "first_action":
+        return steps[:1]
+    if condition == "first_30":
+        return steps[: max(1, math.ceil(0.3 * len(steps)))]
+    if condition == "full":
+        return steps
+    raise ValueError(f"unknown condition: {condition}")
+
+
+def make_hint(gold_plan, condition):
+    steps = hint_actions(gold_plan, condition)
     if condition == "none":
         return None
-    if condition == "first_action":
-        return "The first action of a correct plan is:\n" + steps[0]
-    if condition == "first_30":
-        n = max(1, math.ceil(0.3 * len(steps)))
-        return "A correct plan begins with these actions:\n" + "\n".join(steps[:n])
-    if condition == "full":
-        return "A correct plan is:\n" + "\n".join(steps)
-    raise ValueError(f"unknown condition: {condition}")
+    if condition in PARTIAL:
+        k = len(steps)
+        what = "action" if k == 1 else f"{k} actions"
+        return f"These are the first {what} of a correct plan:\n" + "\n".join(steps)
+    return "A correct plan is:\n" + "\n".join(steps)
 
 
 def build_prompt(description, gold_plan=None, condition="none", allow_reasoning=True):
@@ -33,7 +45,17 @@ def build_prompt(description, gold_plan=None, condition="none", allow_reasoning=
     hint = make_hint(gold_plan, condition) if condition != "none" else None
     if hint:
         parts.append("Hint. " + hint)
-    if allow_reasoning:
+    if condition in PARTIAL:
+        # Partial hint: ask only for the continuation after the given prefix.
+        k = len(hint_actions(gold_plan, condition))
+        given = "this action" if k == 1 else f"these {k} actions"
+        prefix = "Think briefly about the steps. Then write" if allow_reasoning else "Write"
+        tail = "Write nothing after the plan." if allow_reasoning else "Write nothing else."
+        parts.append(
+            f"{prefix} PLAN: on its own line, followed by the remaining actions needed to reach "
+            f"the goal after {given}, one action per line in the form (action arg1 arg2). {tail}"
+        )
+    elif allow_reasoning:
         parts.append(
             "Think briefly about the steps. Then write PLAN: on its own line, followed by "
             "one action per line in the form (action arg1 arg2). Write nothing after the plan."
