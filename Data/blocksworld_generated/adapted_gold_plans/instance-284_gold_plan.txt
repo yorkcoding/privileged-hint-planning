@@ -1,0 +1,7 @@
+(unstack object_5 object_2)
+(stack object_5 object_1)
+(pick-up object_4)
+(stack object_4 object_5)
+(pick-up object_6)
+(stack object_6 object_4)
+; cost = 6 (unit cost)

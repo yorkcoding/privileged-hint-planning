@@ -1,0 +1,3 @@
+(unstack object_2 object_1)
+(stack object_2 object_3)
+; cost = 2 (unit cost)
