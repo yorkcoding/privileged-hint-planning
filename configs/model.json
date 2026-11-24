@@ -1,7 +1,7 @@
 {
-    "model_name": "Qwen/Qwen2.5-0.5B-Instruct",
-    "max_seq_length": 512,
-    "max_new_tokens": 256,
+    "model_name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "max_seq_length": 1024,
+    "max_new_tokens": 512,
     "learning_rate": 0.0002,
     "num_train_epochs": 3,
     "batch_size": 1,

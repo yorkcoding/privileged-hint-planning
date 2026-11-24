@@ -6,9 +6,9 @@ This directory implements supervised fine-tuning using SFTTrainer and LoRA for B
 
 ## Files
 
-- `prepare_gold_data.py` — Converts existing Blocks World problems and gold plans into JSONL training examples.
+- `prepare_gold_data.py` — The script reads problems.jsonl, uses training-split problems only, and shares its prompt format with generation.
 - `train.py` — Fine-tunes the base model using LoRA and saves the adapter.
-- `test_adapter.py` — Reloads the trained adapter and generates a plan without privileged information.
+- `check_adapter.py` — Reloads the trained adapter and generates a plan without privileged information.
 - `requirements.txt` — Lists the dependencies used for local training.
 
 The model name and training parameters are read from `configs/model.json`.
@@ -38,7 +38,7 @@ Run the following commands from the repository root:
 ```bash
 python sft/prepare_gold_data.py
 python sft/train.py
-python sft/test_adapter.py
+python sft/check_adapter.py
 ```
 
 ## Training on Other Datasets
