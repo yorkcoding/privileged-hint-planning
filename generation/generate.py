@@ -16,7 +16,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 sys.path.insert(0, os.path.dirname(__file__))
 from parser import parse_plan
-from prompts import CONDITIONS, build_prompt, hint_actions
+from prompts import build_prompt, hint_actions, is_valid_condition
 
 
 def _norm(action):
@@ -51,13 +51,21 @@ def load_model(cfg, adapter):
     return model, tok
 
 
+def condition_arg(value):
+    if not is_valid_condition(value):
+        raise argparse.ArgumentTypeError(
+            f"invalid condition {value!r}: use none, first_action, full, or first_<N> with 1<=N<=99"
+        )
+    return value
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--problems", default="problems.jsonl")
     ap.add_argument("--config", default="configs/config.json")
     ap.add_argument("--out", default="generations.jsonl")
     ap.add_argument("--n", type=int, default=5, help="how many problems to run")
-    ap.add_argument("--conditions", nargs="+", default=["none"], choices=CONDITIONS)
+    ap.add_argument("--conditions", nargs="+", default=["none"], type=condition_arg)
     ap.add_argument("--model-label", default="M0", help='written to each row as "model"')
     ap.add_argument("--samples", type=int, default=1, help="samples per problem/condition")
     ap.add_argument("--temperature", type=float, default=0.0, help="0 = greedy")

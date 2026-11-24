@@ -18,7 +18,7 @@ def load_adapter(adapter_path, config):
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     dtype = (
-        torch.float16
+        torch.bfloat16
         if device == "cuda"
         else torch.float32
     )

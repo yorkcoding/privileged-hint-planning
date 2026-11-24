@@ -2,8 +2,9 @@
 
 Usage:
     python eval/build_dataset.py --generations PATH --problems PATH --out-dir PATH [--model M0]
+        [--conditions none first_50 ...]
 
-For each condition in configs/config.yaml, writes out-dir/train_<condition>.jsonl
+For each condition (--conditions, default: the list in configs/config.yaml), writes out-dir/train_<condition>.jsonl
 with {"prompt", "completion"} rows. Prompts never contain a hint: every
 condition uses the problem's "none" prompt. Only problems with split "train"
 in the problems file are used; generation rows for other problems are skipped.
@@ -154,12 +155,14 @@ def parse_args():
     p.add_argument("--problems", required=True, type=Path)
     p.add_argument("--out-dir", required=True, type=Path)
     p.add_argument("--model", default="M0")
+    p.add_argument("--conditions", nargs="+", default=None,
+                   help="conditions to equalize and write (default: configs/config.yaml)")
     return p.parse_args()
 
 
 def main():
     args = parse_args()
-    conditions = load_conditions()
+    conditions = args.conditions or load_conditions()
     generations = load_jsonl(args.generations)
     problems = load_jsonl(args.problems)
 

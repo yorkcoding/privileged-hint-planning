@@ -52,7 +52,8 @@ def run_script(script, *args):
 
 
 def run_build(generations, problems, out_dir):
-    run_script(BUILD, "--generations", generations, "--problems", problems, "--out-dir", out_dir)
+    run_script(BUILD, "--generations", generations, "--problems", problems, "--out-dir", out_dir,
+               "--conditions", *CONDITIONS)
     return {c: read_jsonl(out_dir / f"train_{c}.jsonl") for c in CONDITIONS}
 
 

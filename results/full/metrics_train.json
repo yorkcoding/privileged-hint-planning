@@ -1,0 +1,32 @@
+[
+  {
+    "model": "M0",
+    "condition": "none",
+    "n_samples": 204,
+    "n_valid": 0,
+    "yield": 0.0,
+    "solve_rate": 0.0,
+    "exact_copy": null,
+    "overlap_beyond_hint": null
+  },
+  {
+    "model": "M0",
+    "condition": "first_75",
+    "n_samples": 1632,
+    "n_valid": 87,
+    "yield": 0.05330882352941176,
+    "solve_rate": 0.22058823529411764,
+    "exact_copy": 0.9195402298850575,
+    "overlap_beyond_hint": 1.0
+  },
+  {
+    "model": "M0",
+    "condition": "full",
+    "n_samples": 204,
+    "n_valid": 204,
+    "yield": 1.0,
+    "solve_rate": 1.0,
+    "exact_copy": 1.0,
+    "overlap_beyond_hint": null
+  }
+]

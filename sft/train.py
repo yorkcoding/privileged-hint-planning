@@ -124,7 +124,7 @@ def main():
     # Load pretrained language model
     model = AutoModelForCausalLM.from_pretrained(
         model_name,
-        torch_dtype=torch.float16,
+        torch_dtype=torch.bfloat16,
         attn_implementation="eager"
     )
     model.config.use_cache = False
@@ -154,8 +154,8 @@ def main():
         gradient_checkpointing_kwargs={
             "use_reentrant": False
         },
-        fp16=True,
-        bf16=False,
+        fp16=False,
+        bf16=True,
         packing=False,
         logging_steps=1,
         save_strategy="no",
