@@ -79,10 +79,10 @@ Results (generations, scores, training files) get committed to a `results/` fold
 ## Monday fix list (details for the deadline table)
 
 ### Quinn
-- [ ] Fix `val_validate.py` line 56 (the `append` call with two arguments) and line 70 (`adapthed_instances` typo)
-- [ ] New script `validate_generations.py`: reads a generations file, runs VAL on each `parsed_plan`, writes `valid: true/false` back. **Self-check:** feed it real gold plans (all should come back `true`) and one broken plan (should come back `false`).
-- [ ] Problem generator (next section), due **Tue 11 AM absolute latest**
-- [ ] Be ready to run `run_pipeline.sh` Wednesday as backup (shared with Will)
+- [X] Fix `val_validate.py` line 56 (the `append` call with two arguments) and line 70 (`adapthed_instances` typo)
+- [X] New script `validate_generations.py`: reads a generations file, runs VAL on each `parsed_plan`, writes `valid: true/false` back. **Self-check:** feed it real gold plans (all should come back `true`) and one broken plan (should come back `false`).
+- [X] Problem generator (next section), due **Tue 11 AM absolute latest**
+- [] Be ready to run `run_pipeline.sh` Wednesday as backup (shared with Will)
 
 ### Shirley
 - [ ] `generate.py`: add `--model-label` (default `M0`) and write `model` and `hint_len` in every row

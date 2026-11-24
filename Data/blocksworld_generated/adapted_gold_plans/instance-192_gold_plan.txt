@@ -1,0 +1,5 @@
+(unstack object_2 object_3)
+(put-down object_2)
+(unstack object_5 object_4)
+(stack object_5 object_3)
+; cost = 4 (unit cost)

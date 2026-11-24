@@ -53,7 +53,7 @@ def validate_dataset(dataset_dir):
         if ok:
             results["passed"].append(problem_name)
         else:
-            results["failed"].append((problem_name), report)
+            results["failed"].append((problem_name, report))
         
     return results
     
@@ -67,7 +67,7 @@ def validate_plan_text(dataset_dir, problem_name, plan_text):
         plan_text (_type_): the parsed model output.
     """
     domain = os.path.join(dataset_dir, "domain.pddl")
-    problem = os.path.join(dataset_dir, "adapthed_instances", problem_name)
+    problem = os.path.join(dataset_dir, "adapted_instances", problem_name)
     
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
         f.write(plan_text)

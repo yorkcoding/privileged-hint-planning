@@ -84,8 +84,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="Data/blocksworld")
     ap.add_argument("--out", default="problems.jsonl")
-    ap.add_argument("--n", type=int, default=5)
+    ap.add_argument("--n", type=int, default=5, help="max problems (0 = all)")
     args = ap.parse_args()
+
+    splits = {}
+    splits_path = os.path.join(args.data, "splits.json")
+    if os.path.exists(splits_path):
+        with open(splits_path) as f:
+            splits = json.load(f)
+            
 
     files = glob.glob(os.path.join(args.data, "adapted_instances", "*.pddl"))
     files.sort(key=lambda p: int(re.findall(r"\d+", os.path.basename(p))[-1]))
@@ -117,7 +124,7 @@ def main():
         )
         rows.append({
             "problem_id": f"{os.path.basename(args.data)}/{name}",
-            "split": "train",
+            "split": splits.get(name, "train"),
             "description": description,
             "gold_plan": plan,
             "pddl_file": path,
