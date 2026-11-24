@@ -1,0 +1,32 @@
+[
+  {
+    "model": "sft_full_all_s1",
+    "condition": "none",
+    "n_samples": 51,
+    "n_valid": 8,
+    "yield": 0.1568627450980392,
+    "solve_rate": 0.1568627450980392,
+    "exact_copy": 0.25,
+    "overlap_beyond_hint": 0.3
+  },
+  {
+    "model": "sft_full_all_s2",
+    "condition": "none",
+    "n_samples": 51,
+    "n_valid": 10,
+    "yield": 0.19607843137254902,
+    "solve_rate": 0.19607843137254902,
+    "exact_copy": 0.2,
+    "overlap_beyond_hint": 0.29411764705882354
+  },
+  {
+    "model": "sft_full_all_s3",
+    "condition": "none",
+    "n_samples": 51,
+    "n_valid": 9,
+    "yield": 0.17647058823529413,
+    "solve_rate": 0.17647058823529413,
+    "exact_copy": 0.0,
+    "overlap_beyond_hint": 0.25
+  }
+]
