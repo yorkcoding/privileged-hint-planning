@@ -93,11 +93,11 @@ Results (generations, scores, training files) get committed to a `results/` fold
 - [ ] **Self-check:** run `python eval/check_generations.py <your output file>` (Nick is adding this script) and make sure it passes
 
 ### Will
-- [ ] `configs/model.json`: model to Qwen2.5-1.5B-Instruct; `max_seq_length: 1024`; `max_new_tokens: 512`
-- [ ] Add `--seed` to `train.py`
-- [ ] Rename `sft/test_adapter.py` to `sft/check_adapter.py` (pytest currently tries to run it)
-- [ ] `prepare_gold_data.py`: use only `split == "train"` problems, and the same no-hint prompt that generation uses
-- [ ] **Self-check:** train briefly on `outputs/train_none.jsonl` built from the fixtures (`python eval/build_dataset.py --generations eval/fixtures/generations.jsonl --problems eval/fixtures/problems.jsonl --out-dir outputs`)
+- [x] `configs/model.json`: model to Qwen2.5-1.5B-Instruct; `max_seq_length: 1024`; `max_new_tokens: 512`
+- [x] Add `--seed` to `train.py`
+- [x] Rename `sft/test_adapter.py` to `sft/check_adapter.py` (pytest currently tries to run it)
+- [x] `prepare_gold_data.py`: use only `split == "train"` problems, and the same no-hint prompt that generation uses
+- [x] **Self-check:** train briefly on `outputs/train_none.jsonl` built from the fixtures (`python eval/build_dataset.py --generations eval/fixtures/generations.jsonl --problems eval/fixtures/problems.jsonl --out-dir outputs`)
 - [ ] Be ready to run `run_pipeline.sh` Wednesday as backup (shared with Quinn)
 
 ### Nick
@@ -110,6 +110,107 @@ Results (generations, scores, training files) get committed to a `results/` fold
 - [ ] `eval/analyze.py`: averages results over seeds and makes the two figures (solve rate with error bars and baselines; yield and copy rate). No GPU needed, so it can be done after Tuesday.
 
 ---
+
+## Will — SFT Integration and Training Results (Nov 23)
+
+### Completed integration work
+
+- [x] Updated `configs/model.json` to use `Qwen/Qwen2.5-1.5B-Instruct`, `max_seq_length: 1024`, and `max_new_tokens: 512`.
+- [x] Added `--seed` support to `sft/train.py` for reproducible training runs.
+- [x] Added an optional `--model` override for local diagnostics without modifying the final shared model configuration.
+- [x] Renamed `sft/test_adapter.py` to `sft/check_adapter.py` to prevent pytest from collecting the manual adapter-checking script.
+- [x] Updated `sft/prepare_gold_data.py` to use only the training split and the shared no-hint generation prompt.
+- [x] Verified that the gold-plan preparation script works with the team's fixture problems.
+- [x] Verified that `eval/build_dataset.py` creates all four condition-specific training files.
+- [x] Confirmed that `train.py` accepts the new command-line arguments.
+- [x] Passed all 45 automated tests.
+- [x] Successfully completed a LoRA integration training test using Nick's fixture-generated dataset.
+
+### Local training environment
+
+All training tests were performed locally in VS Code without ARC.
+
+| Setting | Value |
+|---|---|
+| GPU | NVIDIA GeForce RTX 3050 Laptop GPU |
+| VRAM | 4 GB |
+| Python | 3.10.11 |
+| PyTorch | 2.6.0+cu124 |
+| Training framework | Hugging Face TRL SFTTrainer + PEFT LoRA |
+| Pilot base model | Qwen2.5-0.5B-Instruct |
+| Final experimental model | Qwen2.5-1.5B-Instruct |
+| Pilot training examples | 21 |
+| Training seeds | 1, 2, 3 |
+| Gradient accumulation | 4 |
+| LoRA trainable parameters | 540,672 (0.1093% of the pilot model) |
+
+The smaller 0.5B model was used only for local testing because of the 4 GB GPU memory limit. The final 1.5B experiments are intended to run on Nick's GPU.
+
+### Integration test results
+
+The fixture-based integration test successfully loaded the generated dataset, ran supervised fine-tuning, and saved a LoRA adapter.
+
+The test used two synthetic training examples and completed three optimizer steps. Training loss decreased from 3.7636 to 3.5767.
+
+One gradient norm was reported as `NaN` on the first training step. Later reported gradients were finite. This prompted additional testing on real Blocks World examples.
+
+### Expanded training stability tests
+
+To investigate the warning, Will performed three independent LoRA training runs using the 21 available real Blocks World gold-plan examples. Each run used the same dataset and model with a different random seed.
+
+| Metric | Seed 1 | Seed 2 | Seed 3 |
+|---|---:|---:|---:|
+| Training examples | 21 | 21 | 21 |
+| Optimizer steps | 15 | 15 | 15 |
+| First logged loss | 0.6703 | 0.5711 | 0.6429 |
+| Last logged loss | 0.3613 | 0.3529 | 0.3601 |
+| Average training loss | 0.4599 | 0.4773 | 0.4676 |
+| Final logged token accuracy | 89.31% | 87.34% | 83.51% |
+| Nonfinite gradient reports | 0 | 0 | 0 |
+| Adapter saved | Yes | Yes | Yes |
+
+**Summary:**
+
+- All three training runs finished successfully.
+- All 45 logged gradient norms were finite and nonzero.
+- Training loss decreased overall in all three runs.
+- Mean training loss across the three seeds was approximately 0.4683, with a sample standard deviation of approximately 0.0087.
+- All three LoRA adapters were saved successfully.
+- The original `NaN` warning did not recur in the expanded runs.
+
+These results suggest that the earlier numerical warning was not a persistent issue in the local 0.5B training experiments. However, the exact cause has not been determined, and the final 1.5B model still requires validation.
+
+### Issues and observations for the final run
+
+**1. Epoch reporting discrepancy**
+
+All three pilot runs requested three training epochs but reported a final epoch value of `2.57`, completing 15 optimizer steps. Nick will investigate this during final experiment integration to confirm the intended training schedule.
+
+**2. Sliding-window attention warning**
+
+The model reported a warning that sliding-window attention was not implemented for the selected attention backend. Training completed, but the warning should be reviewed before relying on final experiment results.
+
+**3. Prompt and completion consistency**
+
+Gold-plan preprocessing uses the shared generation prompt and includes the `PLAN:` marker in completions. The four condition datasets should follow a consistent output format so that SFT and generation use compatible representations.
+
+**4. Hardware limitations**
+
+The final 1.5B model has not been validated through a complete training run on Will's 4 GB GPU. The successful local diagnostic runs do not establish that the final model will fit or train without numerical issues.
+
+**5. Evaluation limitations**
+
+The pilot results establish that the training pipeline functions and produces finite gradients on real examples. They do not establish the validity of generated plans or improvement on held-out test problems. Final planning success must be measured using VAL on the team's test splits.
+
+### Status and handoff
+
+Will's SFT integration changes have passed local checks and are ready for pull-request review.
+
+**Completed:** Training implementation, seed support, model override, fixture integration, gold-plan preprocessing, adapter saving/loading, and three-seed pilot stability testing.
+
+**Pending team-wide work:** The full Qwen2.5-1.5B experiment, investigation of epoch reporting, final VAL-based evaluation, and comparison across the four privileged-information conditions and gold baseline.
+
+Will is available to help troubleshoot SFT issues during the full pipeline run and serve as a backup for the Wednesday run if needed.
 
 ## Data plan (Quinn, absolute latest Tue 11 AM)
 

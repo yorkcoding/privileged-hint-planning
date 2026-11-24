@@ -28,15 +28,27 @@ def main():
         default=str(ROOT / "outputs" / "gold_adapter")
     )
 
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None
+    )
+
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=None
+    )
+
     args = parser.parse_args()
 
-    # Load shared configuration
     with open(CONFIG_FILE, "r") as f:
         config = json.load(f)
 
-    set_seed(config["seed"])
+    seed = args.seed if args.seed is not None else config["seed"]
+    set_seed(seed)
 
-    model_name = config["model_name"]
+    model_name = args.model or config["model_name"]
 
     # Check GPU availability
     if not torch.cuda.is_available():
@@ -149,7 +161,8 @@ def main():
         save_strategy="no",
         optim="adamw_torch",
         report_to="none",
-        seed=config["seed"]
+        seed=seed,
+        data_seed=seed
     )
 
     # Initialize trainer
