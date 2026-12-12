@@ -1,45 +1,40 @@
-# privileged-hint-planning
+# Privileged-Hint Planning
 
-**Research question:** What form of privileged information helps a model generate the most useful training data for itself?
+CS 5624 Final Project, Fall 2026
 
-We test this on Blocks World planning problems from [AutoPlanBench](https://github.com/minecraft-saar/autoplanbench), and use [VAL](https://github.com/KCL-Planning/VAL) to check whether each plan actually works.
+By: Nick York, Quinn Domanski, William Tuck, Shirley Collins
 
-## This week's goals
+**Research question:** What form of privileged information helps a model generate the most
+useful training data for itself?
 
-Nobody needs to wait on anyone. Start with a few Blocks World problems pulled straight from the AutoPlanBench repo.
+In modern machine learning, good training data is one of the most prominent bottlenecks. Villalobos et al. in their study “Will we run out of data? Limits of LLM scaling based on human-generated data” emphasize the importance of human-generated data to recent progress in language modeling and claim the demand for public human text data is likely to continue. Their paper goes on to argue that human-generated public text data cannot sustain scaling beyond this decade \cite{villalobos2024rundata}. Since human-generated training data is finite, usable reasoning data is even rarer, this scarcity motivates us to explore how a model can generate its own useful training data. This motivates our research question “What form of privileged information helps a model generate the most useful training data for itself?”. With usefulness being measured from test success rate improvement as well as yield (share of problems that succeed in creating a useful training example). Learning using privileged information, as defined by \newcite{vapnik2009privileged}, is when a teacher at the training stage gives some additional information x* about the training example x, information that will not be available at the test stage. A recent study done by \newcite{chakraborty2026pedagogical} called “Pedagogical RL” looks into teaching models to teach themselves from privileged information. They state that typical reinforcement learning and on-policy distillation algorithms rely on privileged information to evaluate rollouts when actually not benefiting from them to potentially find useful rollouts, and they investigate the ability to use this privileged information for this. This approach of theirs we have found to be very intriguing for teaching models to teach themselves which could in turn reduce the human-generated training data bottleneck by making more out of limited human-generated data at training. Our approach to building on \newcite{chakraborty2026pedagogical} is to use a simpler pipeline by generating, filtering and then using supervised fine tuning to evaluate how different amounts of privileged context can improve model performance, our novel approach being our investigation into different privileged information amounts. \newcite{chakraborty2026pedagogical} pushes the idea that a teacher with more relevant information can find shortcuts that the student can’t learn from, which gives the idea that more information is not always best, however, they do not compare different privileged information types. We look to test how different amounts of privileged context (No hint, first action, first 30\% of the plan, 50\%, 75\%, and full plan) perform across planning problems stated in natural language where every plan can be checked automatically.
 
-| Who | Goal | Done when |
-| --- | --- | --- |
-| Quinn | **Get VAL working.** Compile VAL and run it on the Blocks World gold plans. | Every gold plan passes. |
-| Shirley | **Get the model writing plans.** Load the model on ARC, have it write plans for 5 problems, and parse out the action list. | 5 parsed plans come out. |
-| Will | **Get training working.** LoRA fine-tune on ~50 gold plans. | The adapter saves, reloads, and generates a plan. |
-| Nick | **Get the data flow and scoring working.** Write the dataset builder and eval script, and test them on a fake generations file. | Both scripts run on the fake file. |
 
-**End of week:** swap in the real pieces and run the whole pipeline on ~20 problems. The numbers don't need to be good yet; the loop just needs to run.
+## Setup
 
-**To decide at the meeting:** does the model write brief reasoning before its plan, or just the actions?
+Tested on Ubuntu (WSL) with Python 3.12 and an NVIDIA RTX 4080 SUPER (16 GB).
 
-## Repo layout
-
-```
-data/          Quinn: problems, VAL wrapper, EDA
-generation/    Shirley: prompts, parser, generation scripts
-sft/           Will: training script, adapter loader
-eval/          Nick: dataset builder, eval script, analysis
-configs/       shared settings (model name, hint wording)
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt        
+bash setup_val.sh                      
+python -m pytest -q tests           
 ```
 
-Read the model name from `configs/`, never hardcode it. We'll be swapping in other model sizes later.
+## Running the experiment
 
-## File formats
+```bash
+bash run_full.sh 2>&1 | tee results/full/run.log
+python eval/analyze.py                 
+```
 
-All files are JSON Lines (one JSON object per line).
+`run_full.sh` generates the training data with hints then validattes with VAL and builds the training sets and finetunes each condition then evaluates. 
 
-- **`problems.jsonl`** (Quinn): `problem_id`, `split`, `description`, `gold_plan`, `pddl_file`, `num_blocks`, `plan_length`
-- **`generations.jsonl`** (Shirley): `problem_id`, `condition` (none / first_action / first_30 / full), `sample`, `prompt`, `raw_output`, `parsed_plan`, `valid`
-- **`train_<condition>.jsonl`** (Nick builds, Will reads): `prompt` (problem with no hint), `completion` (the valid plan)
+## Results
 
-## Notes
-
-- Quinn will add a script to pull the full dataset from AutoPlanBench. The datasets keep the licenses of their original sources.
-- Don't commit model weights, adapters, or large generated files. Keep those on ARC.
+| Model | Training plans | Test solve rate (51 problems) |
+|---|---|---|
+| Untrained (M0) | 0 | 0.0% |
+| SFT on `first_75` data | 45 | 5.9% |
+| SFT on `full` (human plans) | 45 | 3.9% |
+| SFT on all human plans | 204 | 17.6 ± 2.0% |
